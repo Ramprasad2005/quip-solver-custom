@@ -1,0 +1,37 @@
+# Local single-host coordinator config template for development and testing.
+#
+# Generate a local signer keystore first:
+#   quip-coordinator keygen --out ./keystore.json
+#
+# Then start the coordinator with the live Web UI at http://127.0.0.1:20100/:
+#   quip-coordinator --config ./crates/quip-coordinator/config.local.toml.example
+
+[miner]
+node_name = "local-dev-node"
+validators = ["ws://127.0.0.1:9944"]
+signer_key = "./keystore.json"
+# Disable testnet faucet auto-funding for local devnets (fund your key directly).
+faucet_url = ""
+public_host = "127.0.0.1"
+public_port = 20050
+
+[dashboard]
+listen = "127.0.0.1:20100"
+data_dir = "./data/attempts"
+
+[calibration]
+enabled = true
+qblocks = 40
+kinds = []
+deadline_s = 1800
+
+[cpu]
+binary = "quip-cpu-sa"
+queue_depth = 3
+idle_timeout_s = 300
+
+# Uncomment on Apple Silicon macOS hosts when using the Metal backend:
+# [metal]
+# binary = "quip-metal-sa"
+# queue_depth = 3
+# idle_timeout_s = 300

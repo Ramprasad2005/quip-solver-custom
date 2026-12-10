@@ -1,0 +1,97 @@
+# Coordinator config: miner registry + launch plan.
+#
+# Each backend section becomes a spawned miner. `binary` selects the executable
+# (and thus the algorithm variant: the `-sa` default vs the `-gibbs` chromatic
+# variant); omit it to use the default. Binaries are fetched per-host by
+# tools/fetch-miners.sh from the standalone miner repos and expected on PATH or
+# by absolute path here. Unknown keys pass through to the miner as backend_toml.
+
+[miner]
+# Optional display name. Defaults to the miner account's SS58 address.
+# node_name = "quip-cpu"
+validators = ["ws://127.0.0.1:9944"]
+# The signing key: a keystore path (`quip-coordinator keygen --out PATH`), a
+# 32-byte hex seed, or a BIP39 mnemonic. Public dev keys such as //Alice are
+# refused, because any other node can sign as the same account.
+signer_key = "./keystore.json"
+# Host a peer uses to reach this node from outside the host. Required.
+# An empty string is not a host.
+public_host = "203.0.113.10"
+# Port a peer uses to reach this node from outside the host. Required.
+# This is the public front door, not the validator peer port and not
+# the dashboard port. Zero is not a valid port.
+public_port = 20050
+# Limit problem-family work to one miner id or solver_id. A pin narrows the
+# candidates and never admits a miner that cannot take the job.
+# solver_pin = "cpu-0"
+
+# Consecutive failed submissions of one proof, inside one quantum block, before
+# the coordinator stops retrying it and reports loudly. Submit outcome comes
+# from chain state, which reports that a proof did not land but not why, so this
+# bound is what turns a permanently rejected proof into a visible stop rather
+# than an endless retry.
+max_submit_attempts = 5
+
+# Calibration. A solver that lists the `calibrate` feature tunes on recent
+# winning qblocks of the current topology before it takes its first job. The
+# coordinator reads the winners once at startup, and calibrates each miner at
+# most once per run. A solver that does not answer by its deadline gets jobs
+# 30 seconds after it.
+[calibration]
+enabled = true        # false sends no Calibrate
+qblocks = 40          # newest winners to send, 1 to 1000
+kinds = []            # winner hardware: "cpu", "gpu", "qpu"; empty takes all
+deadline_s = 1800     # seconds a solver has to calibrate; above 0
+
+# CPU miner. Default binary: quip-cpu-sa. Use the chromatic Gibbs variant:
+[cpu]
+binary = "quip-cpu-sa"        # or quip-cpu-gibbs, quip-cpu-sb, or any
+# experimental kernel fetch-miners.sh found (quip-cpu-bsb, -hdsb, -hbsb, -gbsb,
+# -gdsb, -tedsb, -sbqa, -ggdsb, -fsa, -msa, -mps, -mfa, -flatiron, -greedy), or
+# a family kernel (quip-cpu-otsuka, -dimer, -ice-sat, -pairworm, -flow,
+# -flow-loops, -tileworm, -gadget-repair, -routing, -dipolar). The
+# experimental set is present only when the quip-solver-cpu release published it;
+# `ls miners/quip-cpu-*` shows what this host has.
+queue_depth = 3
+idle_timeout_s = 300
+# Core budget for the sampler. Absent, the miner uses host parallelism.
+# A larger value is clamped to the host. Zero or a negative value is
+# refused at handshake. For SA this is the stream worker count. For
+# Gibbs the miner divides it by --gibbs-workers so the product stays
+# at or below this budget.
+# num_cpus = 6
+
+# One CUDA miner per device (amd64 only). N in `[cuda.N]` is the CUDA device
+# ordinal; the coordinator passes it to the miner as `--device N`.
+# Default binary: quip-cuda-sa.
+[cuda.0]
+binary = "quip-cuda-sa"       # or "quip-cuda-gibbs", "quip-cuda-msa"
+
+# Apple Silicon Metal miner. Default binary: quip-metal-sa.
+# [metal]
+# binary = "quip-metal-sa"    # or "quip-metal-gibbs", "quip-metal-msa", "quip-metal-otsuka"
+#
+# Engine selection. Both keys default to true, so quip-metal-msa already uses
+# the Apple Neural Engine and Metal without either key. Set a key only to turn
+# an engine off.
+# enable_ane = true           # only quip-metal-msa has an ANE engine
+# enable_metal = true
+#
+# Two selections are invalid: both keys false, and enable_metal = false for
+# quip-metal-sa or quip-metal-gibbs, neither of which has an ANE engine. An
+# invalid selection closes admission, and the first affected job returns a
+# device fault, which can end the session.
+
+# D-Wave QPU miner (pip package, entry point quip-dwave-qa). No sa/gibbs split.
+# Every key other than the coordinator-owned ones passes through to the miner
+# verbatim; docker/config.toml documents the budget and round-strategy keys.
+# budget is QPU access time for one monthly billing period. Use a quoted
+# s/m/h/d/w duration or numeric seconds. Set the example to your Leap allotment.
+# budget_reset_day selects day 1-31 at midnight UTC, clamped to the month's end.
+# The default ledger is /data/qpu-usage.db. Keep /data writable and persistent.
+[dwave]
+binary = "quip-dwave-qa"
+budget = "30s"             # example allowance for the whole monthly period
+budget_reset_day = 1       # first day of each month
+# min_throughput_advantage = 0.25  # skip a round only when the bar sits more than 25% above its jobs
+# participation_chance = 0.10      # join this share of rounds regardless, so every slot keeps getting measured

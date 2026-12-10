@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QuIP Coordinator Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b31;
+      --panel-alt: #0f1628;
+      --border: #253252;
+      --text: #e6ecf8;
+      --muted: #8b9bc0;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #162347 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 4px;
+      font-family: var(--mono);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .pill.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.35); }
+    .pill.warn { color: var(--warn); border-color: rgba(251, 191, 36, 0.35); }
+    .pill.err { color: var(--err); border-color: rgba(248, 113, 113, 0.35); }
+    .pill.neutral { color: var(--muted); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    select, input, button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background: #1a2644;
+    }
+
+    .banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      background: rgba(248, 113, 113, 0.12);
+      color: #fecaca;
+      font-size: 0.88rem;
+    }
+
+    .banner.visible { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .kv-list {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 8px 12px;
+      font-size: 0.88rem;
+    }
+
+    .kv-key { color: var(--muted); }
+    .kv-val {
+      font-family: var(--mono);
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 { margin: 0; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-alt);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 9px 11px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    td.mono { font-family: var(--mono); }
+    tr:last-child td { border-bottom: none; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-family: var(--mono);
+    }
+
+    .tag.submitted { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
+    .tag.stored { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+    .tag.rejected { background: rgba(248, 113, 113, 0.16); color: var(--err); }
+    .tag.neutral { background: rgba(139, 155, 192, 0.16); color: var(--muted); }
+
+    .empty {
+      padding: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    footer {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+      margin-right: 12px;
+      font-family: var(--mono);
+    }
+
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title-group">
+        <h1>QuIP Coordinator Monitor</h1>
+        <div class="subtitle" id="node-subtitle">Connecting to coordinator...</div>
+      </div>
+      <div class="controls">
+        <span class="pill" id="pill-health"><span class="dot"></span><span id="health-text">Checking</span></span>
+        <span class="pill" id="pill-mining"><span class="dot"></span><span id="mining-text">Idle</span></span>
+        <span class="pill" id="pill-reg"><span class="dot"></span><span id="reg-text">Unregistered</span></span>
+        <select id="refresh-interval" aria-label="Auto refresh interval">
+          <option value="0">Auto: Off</option>
+          <option value="2000">Auto: 2s</option>
+          <option value="5000" selected>Auto: 5s</option>
+          <option value="10000">Auto: 10s</option>
+        </select>
+        <button id="refresh-btn" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <div class="banner" id="error-banner" role="alert"></div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Node &amp; Chain Status</h2>
+        <div class="kv-list" id="identity-kv"></div>
+      </section>
+      <section class="card">
+        <h2>On-Chain Miner Info</h2>
+        <div class="kv-list" id="miner-info-kv"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Controller Counters</h2>
+      <div class="stats-grid" id="stats-grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>Miners &amp; Backend Modes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Scope</th>
+              <th>Miners</th>
+              <th>Heads</th>
+              <th>Dispatched</th>
+              <th>Results</th>
+              <th>Submitted</th>
+              <th>Stale Drops</th>
+              <th>Errors</th>
+              <th>Dup Drops</th>
+            </tr>
+          </thead>
+          <tbody id="modes-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>QBlock Attempts Inspector</h2>
+        <div class="toolbar">
+          <select id="qblock-select" aria-label="Recorded qblocks">
+            <option value="">No qblocks recorded</option>
+          </select>
+          <input id="qblock-input" type="number" min="0" placeholder="Solution #" style="width: 120px;" />
+          <select id="attempts-limit" aria-label="Attempts limit">
+            <option value="50">Latest 50</option>
+            <option value="100" selected>Latest 100</option>
+            <option value="250">Latest 250</option>
+            <option value="0">Totals Only</option>
+          </select>
+          <button id="load-qblock-btn" type="button">Load QBlock</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="qblock-summary" style="margin-bottom: 14px;"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Iter</th>
+              <th>Miner</th>
+              <th>Type</th>
+              <th>Outcome</th>
+              <th>Best Energy (milli)</th>
+              <th>Diversity (milli)</th>
+              <th>Valid</th>
+              <th>Device Time (us)</th>
+              <th>Job ID</th>
+            </tr>
+          </thead>
+          <tbody id="attempts-tbody">
+            <tr><td colspan="9" class="empty">Select a recorded qblock to inspect its attempt trail.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        <a href="/api/v1/status">/api/v1/status</a>
+        <a href="/api/v1/stats">/api/v1/stats</a>
+        <a href="/qblocks">/qblocks</a>
+        <a href="/healthz">/healthz</a>
+      </div>
+      <div id="last-updated">Last update: never</div>
+    </footer>
+  </div>
+
+  <script>
+    const state = {
+      timer: null,
+      selectedQblock: ""
+    };
+
+    function clearEl(el) {
+      while (el.firstChild) {
+        el.removeChild(el.firstChild);
+      }
+    }
+
+    function addKvRow(container, key, value) {
+      const k = document.createElement("div");
+      k.className = "kv-key";
+      k.textContent = key;
+      const v = document.createElement("div");
+      v.className = "kv-val";
+      v.textContent = value === null || value === undefined || value === "" ? "—" : String(value);
+      container.appendChild(k);
+      container.appendChild(v);
+    }
+
+    function addStatBox(container, label, value) {
+      const box = document.createElement("div");
+      box.className = "stat-box";
+      const lbl = document.createElement("div");
+      lbl.className = "stat-label";
+      lbl.textContent = label;
+      const val = document.createElement("div");
+      val.className = "stat-value";
+      val.textContent = value === null || value === undefined ? "—" : String(value);
+      box.appendChild(lbl);
+      box.appendChild(val);
+      container.appendChild(box);
+    }
+
+    function formatUptime(sec) {
+      const total = Number(sec || 0);
+      const d = Math.floor(total / 86400);
+      const h = Math.floor((total % 86400) / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      const parts = [];
+      if (d > 0) parts.push(d + "d");
+      if (h > 0 || d > 0) parts.push(h + "h");
+      if (m > 0 || h > 0 || d > 0) parts.push(m + "m");
+      parts.push(s + "s");
+      return parts.join(" ");
+    }
+
+    function formatEnergy(milli) {
+      if (milli === null || milli === undefined) return "—";
+      const n = Number(milli);
+      return Number.isFinite(n) ? `${n} (${(n / 1000).toFixed(3)})` : String(milli);
+    }
+
+    function setPill(pillId, textId, tone, label) {
+      const pill = document.getElementById(pillId);
+      const text = document.getElementById(textId);
+      pill.className = "pill " + tone;
+      text.textContent = label;
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById("error-banner");
+      if (!msg) {
+        banner.textContent = "";
+        banner.className = "banner";
+      } else {
+        banner.textContent = msg;
+        banner.className = "banner visible";
+      }
+    }
+
+    async function fetchJson(url) {
+      const resp = await fetch(url, { cache: "no-store" });
+      const data = await resp.json();
+      if (!resp.ok || (data && data.success === false)) {
+        const err = (data && data.error) ? data.error : `HTTP ${resp.status}`;
+        throw new Error(`${url}: ${err}`);
+      }
+      return data;
+    }
+
+    function renderStatus(status) {
+      const d = status.data || {};
+      const chain = d.chain || {};
+      const info = d.miner_info;
+
+      document.getElementById("node-subtitle").textContent =
+        (d.node_id || "unkeyed-coordinator") + (d.ss58_address ? ` · ${d.ss58_address}` : "");
+
+      setPill("pill-mining", "mining-text", d.is_mining ? "ok" : "warn", d.is_mining ? "Mining" : "Idle");
+      setPill("pill-reg", "reg-text", d.miner_registered ? "ok" : "neutral", d.miner_registered ? "Registered" : "Not Registered");
+
+      const idKv = document.getElementById("identity-kv");
+      clearEl(idKv);
+      addKvRow(idKv, "Node ID", d.node_id);
+      addKvRow(idKv, "SS58 Address", d.ss58_address);
+      addKvRow(idKv, "Account Hex", d.account_id_hex);
+      addKvRow(idKv, "Uptime", formatUptime(d.uptime_seconds));
+      addKvRow(idKv, "Last Submission", d.last_successful_submission || "none yet");
+      addKvRow(idKv, "Head Block #", chain.head_number);
+      addKvRow(idKv, "Head Hash", chain.head_hash);
+
+      const infoKv = document.getElementById("miner-info-kv");
+      clearEl(infoKv);
+      if (info) {
+        addKvRow(infoKv, "Registered At", `block #${info.registered_at}`);
+        addKvRow(infoKv, "Deposit (plancks)", info.deposit);
+        addKvRow(infoKv, "Proofs Submitted", info.proofs_submitted);
+        addKvRow(infoKv, "Proofs Won", info.proofs_won);
+        addKvRow(infoKv, "Rewards (plancks)", info.rewards_earned);
+      } else {
+        addKvRow(infoKv, "Status", "No on-chain miner record (unkeyed or unregistered)");
+      }
+
+      const tbody = document.getElementById("modes-tbody");
+      clearEl(tbody);
+      const modes = Object.entries(d.modes || {});
+      if (modes.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 9;
+        td.className = "empty";
+        td.textContent = "No active miners registered in metrics.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      } else {
+        for (const [backend, view] of modes) {
+          const c = view.controller || {};
+          const miners = (view.miners || []).map((m) => `${m.id} (${m.type})`).join(", ");
+          const tr = document.createElement("tr");
+          for (const cell of [
+            backend,
+            miners || "—",
+            c.heads_observed ?? 0,
+            c.contexts_dispatched ?? 0,
+            c.results_received ?? 0,
+            c.proofs_submitted ?? 0,
+            c.stale_drops ?? 0,
+            c.submission_errors ?? 0,
+            c.duplicate_result_drops ?? 0
+          ]) {
+            const td = document.createElement("td");
+            td.className = "mono";
+            td.textContent = String(cell);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+      }
+    }
+
+    function renderStats(stats) {
+      const c = (stats.data && stats.data.controller) || {};
+      const grid = document.getElementById("stats-grid");
+      clearEl(grid);
+      addStatBox(grid, "Heads Observed", c.heads_observed ?? 0);
+      addStatBox(grid, "Contexts Dispatched", c.contexts_dispatched ?? 0);
+      addStatBox(grid, "Results Received", c.results_received ?? 0);
+      addStatBox(grid, "Proofs Submitted", c.proofs_submitted ?? 0);
+      addStatBox(grid, "Stale Drops", c.stale_drops ?? 0);
+      addStatBox(grid, "Submission Errors", c.submission_errors ?? 0);
+      addStatBox(grid, "Duplicate Drops", c.duplicate_result_drops ?? 0);
+    }
+
+    function renderQblockList(ids) {
+      const select = document.getElementById("qblock-select");
+      const sorted = Array.isArray(ids) ? [...ids].sort((a, b) => Number(b) - Number(a)) : [];
+      const current = state.selectedQblock;
+      clearEl(select);
+
+      if (sorted.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No qblocks recorded";
+        select.appendChild(opt);
+        state.selectedQblock = "";
+        return;
+      }
+
+      for (const id of sorted) {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = `QBlock #${id}`;
+        select.appendChild(opt);
+      }
+
+      if (current && sorted.includes(current)) {
+        select.value = current;
+      } else if (!current) {
+        select.value = sorted[0];
+        state.selectedQblock = sorted[0];
+        document.getElementById("qblock-input").value = sorted[0];
+      }
+    }
+
+    function makeOutcomeTag(kind) {
+      const span = document.createElement("span");
+      const normalized = kind === "submitted" || kind === "stored" || kind === "rejected" ? kind : "neutral";
+      span.className = "tag " + normalized;
+      span.textContent = kind || "unknown";
+      return span;
+    }
+
+    async function loadQblock(qblockId) {
+      const summary = document.getElementById("qblock-summary");
+      const tbody = document.getElementById("attempts-tbody");
+      if (!qblockId) {
+        clearEl(summary);
+        clearEl(tbody);
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 9;
+        td.className = "empty";
+        td.textContent = "No qblock selected.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      const limit = document.getElementById("attempts-limit").value;
+      try {
+        const resp = await fetchJson(`/api/v1/mining/attempts?solution_number=${encodeURIComponent(qblockId)}&limit=${encodeURIComponent(limit)}`);
+        const d = resp.data || {};
+        const sub = d.submission || {};
+        const totals = d.totals || {};
+        const attempts = Array.isArray(d.attempts) ? [...d.attempts].reverse() : [];
+
+        clearEl(summary);
+        addStatBox(summary, "Outcome", sub.outcome || "—");
+        addStatBox(summary, "Winning Miner", sub.miner_id || "—");
+        addStatBox(summary, "Submission Energy", formatEnergy(sub.energy_milli));
+        addStatBox(summary, "Threshold (milli)", sub.threshold_milli ?? "—");
+        addStatBox(summary, "Total Attempts", totals.attempt_count ?? attempts.length);
+        addStatBox(summary, "Trail Best Energy", formatEnergy(totals.best_energy_milli));
+        addStatBox(summary, "Device Time (us)", totals.qpu_access_time_us ?? "—");
+        addStatBox(summary, "Chain Block / Seq", sub.chain_block_number != null ? `#${sub.chain_block_number} (${sub.pow_sequence ?? "—"})` : "pending / none");
+
+        clearEl(tbody);
+        if (attempts.length === 0) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 9;
+          td.className = "empty";
+          td.textContent = limit === "0" ? "Totals-only mode selected (limit=0)." : "No attempt rows returned.";
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        for (const row of attempts) {
+          const tr = document.createElement("tr");
+          const cells = [
+            row.iter ?? "—",
+            row.miner_id || "—",
+            row.miner_type || "—",
+            null,
+            formatEnergy(row.best_energy_milli),
+            row.diversity_milli ?? "—",
+            row.num_valid ?? "—",
+            row.qpu_access_time_us ?? "—",
+            row.job_id || "—"
+          ];
+          cells.forEach((val, idx) => {
+            const td = document.createElement("td");
+            if (idx === 3) {
+              td.appendChild(makeOutcomeTag(row.result_kind));
+            } else {
+              td.className = "mono";
+              td.textContent = String(val);
+            }
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        }
+      } catch (err) {
+        clearEl(summary);
+        clearEl(tbody);
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 9;
+        td.className = "empty";
+        td.textContent = err.message;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function refreshAll() {
+      try {
+        const [status, stats, qblocks] = await Promise.all([
+          fetchJson("/api/v1/status"),
+          fetchJson("/api/v1/stats"),
+          fetchJson("/qblocks")
+        ]);
+        showError("");
+        setPill("pill-health", "health-text", "ok", "Online");
+        renderStatus(status);
+        renderStats(stats);
+        renderQblockList(qblocks);
+        if (state.selectedQblock) {
+          await loadQblock(state.selectedQblock);
+        }
+        document.getElementById("last-updated").textContent =
+          "Last update: " + new Date().toLocaleTimeString();
+      } catch (err) {
+        setPill("pill-health", "health-text", "err", "Offline");
+        showError(`Dashboard poll failed: ${err.message}`);
+      }
+    }
+
+    function resetTimer() {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+      const ms = Number(document.getElementById("refresh-interval").value);
+      if (ms > 0) {
+        state.timer = setInterval(refreshAll, ms);
+      }
+    }
+
+    document.getElementById("refresh-btn").addEventListener("click", refreshAll);
+    document.getElementById("refresh-interval").addEventListener("change", resetTimer);
+    document.getElementById("qblock-select").addEventListener("change", (e) => {
+      state.selectedQblock = e.target.value;
+      document.getElementById("qblock-input").value = e.target.value;
+      loadQblock(state.selectedQblock);
+    });
+    document.getElementById("attempts-limit").addEventListener("change", () => {
+      if (state.selectedQblock) loadQblock(state.selectedQblock);
+    });
+    document.getElementById("load-qblock-btn").addEventListener("click", () => {
+      const val = document.getElementById("qblock-input").value.trim();
+      if (val) {
+        state.selectedQblock = val;
+        loadQblock(val);
+      }
+    });
+    document.getElementById("qblock-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const val = e.target.value.trim();
+        if (val) {
+          state.selectedQblock = val;
+          loadQblock(val);
+        }
+      }
+    });
+
+    resetTimer();
+    refreshAll();
+  </script>
+</body>
+</html>

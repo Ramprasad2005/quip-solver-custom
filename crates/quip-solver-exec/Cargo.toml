@@ -1,0 +1,26 @@
+[package]
+name = "quip-solver-exec"
+version = "0.3.0"
+edition = "2021"
+description = "Generic external-solver miner: exec a standalone solver over the quip session protocol"
+
+[lib]
+name = "quip_solver_exec"
+path = "src/lib.rs"
+
+[[bin]]
+name = "quip-solver-exec"
+path = "src/main.rs"
+
+[dependencies]
+quip-solver-core = "0.0.17"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+shlex = "1"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

@@ -1,0 +1,95 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+
+# Environment variables
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project specific
+*.log
+*.csv
+results/
+.quip/
+
+# AI assistant config (project instructions live in AGENTS.md)
+.claude/
+CLAUDE.md
+docs/superpowers/
+
+# Test results and data files
+test_results/
+*_results*.json
+mining_rate_*.json
+*.zip
+
+# Charts/images at repo root
+/*.png
+
+# Build outputs
+**/dist/
+akash/web/localhost.pem
+node_modules
+# Dependencies (installed by bun/npm - developer only)
+node_modules/
+
+# Self-signed certificate (auto-generated per machine)
+localhost.pem
+
+# Cache files
+.cache
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea
+.vscode
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# Profiling flamegraph outputs
+flamegraphs/
+
+# TLS private keys (certbot output in Docker data volume)
+data/certs/private/
+
+# Node runtime output (local telemetry JSON written by TelemetryManager)
+telemetry/
+
+# Downloaded + validated PoW win archives (tools/download_and_validate_wins.py)
+qpu_results_wins/
+
+# Local implementation plans (never committed)
+.plans/
+
+# Rust build output
+target/
+
+# Beads / Dolt files (added by bd init)
+.beads/
+.beads.gate.lock
+.dolt/
+*.db
+
+# Benchmark output
+bench-out/
